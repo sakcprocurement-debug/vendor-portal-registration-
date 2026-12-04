@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ลงทะเบียนคู่ค้า (Vendor Registration Portal)</title>
+<style>
+  :root {
+    --primary: #1e3a8a; --border: #cbd5e1; --text: #1e293b; --muted: #64748b;
+    --green-bg: #dcfce7; --green-text: #166534;
+    --yellow-bg: #fef9c3; --yellow-text: #854d0e;
+    --red-bg: #fee2e2; --red-text: #991b1b;
+  }
+  * { box-sizing: border-box; font-family: 'Sarabun', 'Segoe UI', Tahoma, sans-serif; }
+  body { background: #f1f5f9; color: var(--text); margin: 0; padding: 20px; }
+  .container { max-width: 1400px; margin: auto; background: #fff; border-radius: 10px; box-shadow: 0 4px 15px rgba(0,0,0,0.08); overflow: hidden; }
+  .header { background: var(--primary); color: #fff; padding: 20px 25px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; }
+  .header h1 { margin: 0; font-size: 1.4rem; }
+  .header p { margin: 4px 0 0; font-size: 0.9rem; opacity: 0.9; }
+  .btn { padding: 9px 16px; border: none; border-radius: 6px; font-weight: 600; cursor: pointer; font-size: 0.9rem; }
+  .btn-light { background: #fff; color: var(--primary); }
+  .btn-primary { background: #2563eb; color: #fff; font-size: 1rem; padding: 12px 24px; }
+  .btn-primary:disabled { background: #94a3b8; cursor: not-allowed; }
+  .section { padding: 20px 25px; border-bottom: 1px solid var(--border); }
+  .section-title { font-size: 1.1rem; font-weight: 700; color: var(--primary); margin-bottom: 15px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+  .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 15px; }
+  .form-group label { display: block; font-weight: 600; margin-bottom: 5px; font-size: 0.9rem; }
+  .form-group input, .form-group select { width: 100%; padding: 9px 12px; border: 1px solid var(--border); border-radius: 6px; font-size: 0.95rem; }
+  .eval-card { background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 14px; margin-top: 15px; display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+  .metric-box { background: #fff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 10px 12px; }
+  .metric-label { font-size: 0.82rem; color: var(--muted); }
+  .metric-value { font-size: 1.15rem; font-weight: 700; margin: 3px 0; }
+  .status-pill { display: inline-block; padding: 3px 9px; border-radius: 12px; font-size: 0.8rem; font-weight: 700; }
+  .st-green { background: var(--green-bg); color: var(--green-text); }
+  .st-yellow { background: var(--yellow-bg); color: var(--yellow-text); }
+  .st-red { background: var(--red-bg); color: var(--red-text); }
+  .search-box { width: 320px; max-width: 100%; padding: 8px 12px; border: 1px solid var(--border); border-radius: 6px; }
+  .scope-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; }
+  @media (max-width: 1100px) { .scope-grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 650px) { .scope-grid { grid-template-columns: 1fr; } }
+  .scope-col { border: 1px solid var(--border); border-radius: 8px; background: #fff; }
+  .scope-col-header { background: #e2e8f0; padding: 10px; font-weight: 700; font-size: 0.9rem; text-align: center; border-bottom: 1px solid var(--border); }
+  .scope-col-body { padding: 12px; max-height: 420px; overflow-y: auto; }
+  .sub-cat { font-weight: 700; color: var(--primary); margin: 10px 0 5px; font-size: 0.88rem; border-bottom: 1px dashed var(--border); }
+  .scope-item { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; padding: 4px; font-size: 0.85rem; }
+  .scope-item label { display: flex; gap: 6px; cursor: pointer; flex: 1; }
+  .badge { padding: 2px 6px; border-radius: 4px; font-weight: 700; font-size: 0.7rem; white-space: nowrap; }
+  .upload-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 15px; }
+  .upload-box { border: 1.5px dashed #2563eb; background: #eff6ff; padding: 15px; border-radius: 8px; }
+  .upload-box label { font-weight: 700; font-size: 0.95rem; display: block; margin-bottom: 8px; color: var(--primary); }
+  .upload-box small { color: var(--muted); display: block; margin-top: 6px; font-size: 0.82rem; }
+  .final-banner { padding: 16px 20px; border-radius: 8px; font-weight: 700; font-size: 1.1rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 15px; border: 2px solid transparent; }
+  .final-green { background: var(--green-bg); color: var(--green-text); border-color: #86efac; }
+  .final-yellow { background: var(--yellow-bg); color: var(--yellow-text); border-color: #fde047; }
+  .final-red { background: var(--red-bg); color: var(--red-text); border-color: #fca5a5; }
+  .footer-actions { padding: 20px 25px; background: #f8fafc; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <div>
+      <h1>แบบฟอร์มลงทะเบียนคู่ค้าและคัดกรองคุณสมบัติเบื้องต้น (Vendor Registration Portal)</h1>
+      <p>กรุณากรอกข้อมูลบริษัท ข้อมูลทางการเงิน เลือกขอบเขตงานที่ให้บริการ และแนบเอกสารประกอบการพิจารณา</p>
+    </div>
+    <div><button type="button" class="btn btn-light" onclick="window.print()">🖨️ พิมพ์ / PDF</button></div>
+  </div>
+
+  <form id="vendorForm" onsubmit="handleFormSubmit(event)">
+    <div class="section">
+      <div class="section-title">ส่วนที่ 1: ข้อมูลนิติบุคคลและกฎหมาย</div>
+      <div class="form-grid">
+        <div class="form-group"><label>ชื่อบริษัท / ห้างหุ้นส่วน *</label><input type="text" id="companyName" required placeholder="ระบุชื่อตามหนังสือรับรอง"></div>
+        <div class="form-group"><label>เลขประจำตัวผู้เสียภาษี (13 หลัก) *</label><input type="text" id="taxId" required maxlength="13" placeholder="0105560000000"></div>
+        <div class="form-group"><label>วันที่จดทะเบียนจัดตั้งบริษัท *</label><input type="date" id="regDate" required onchange="evaluateAll()"></div>
+        <div class="form-group"><label>ทุนจดทะเบียนชำระแล้ว (บาท) *</label><input type="number" id="capital" required placeholder="เช่น 5000000" oninput="evaluateAll()"></div>
+        <div class="form-group"><label>ชื่อผู้ติดต่อประสานงานหลัก *</label><input type="text" id="contactName" required placeholder="ชื่อ-นามสกุล และตำแหน่ง"></div>
+        <div class="form-group"><label>เบอร์โทรศัพท์ &amp; อีเมล *</label><div style="display:flex; gap:6px;"><input type="tel" id="phone" required placeholder="เบอร์โทร"><input type="email" id="email" required placeholder="อีเมล"></div></div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">ส่วนที่ 2: ข้อมูลทางการเงิน (งบการเงินปีล่าสุด) และนโยบายการจัดการ</div>
+      <div class="form-grid">
+        <div class="form-group"><label>สินทรัพย์หมุนเวียน (Current Assets) *</label><input type="number" id="currAssets" required placeholder="เช่น 12000000" oninput="evaluateAll()"></div>
+        <div class="form-group"><label>หนี้สินหมุนเวียน (Current Liabilities) *</label><input type="number" id="currLiab" required placeholder="เช่น 8000000" oninput="evaluateAll()"></div>
+        <div class="form-group"><label>หนี้สินรวม (Total Liabilities) *</label><input type="number" id="totalLiab" required placeholder="เช่น 10000000" oninput="evaluateAll()"></div>
+        <div class="form-group"><label>ส่วนของผู้ถือหุ้น (Shareholders' Equity) *</label><input type="number" id="equity" required placeholder="เช่น 15000000" oninput="evaluateAll()"></div>
+        <div class="form-group"><label>ผลประกอบการย้อนหลัง 3 ปี *</label>
+          <select id="profitHistory" onchange="evaluateAll()">
+            <option value="green">กำไรสุทธิต่อเนื่องทุกปี หรือขาดทุนไม่เกิน 1 ปี</option>
+            <option value="yellow">ขาดทุนติดต่อกัน 2 ปี (มีแผนฟื้นฟู)</option>
+            <option value="red">ขาดทุนติดต่อกัน 3 ปี หรือขาดทุนสะสมเกินทุน</option>
+          </select>
+        </div>
+        <div class="form-group"><label>นโยบาย PSM / BCP และระบบ QA/QC *</label>
+          <select id="policyCompliance" onchange="evaluateAll()">
+            <option value="green">มีครบถ้วน (PSM, BCP และ QA/QC)</option>
+            <option value="yellow">มีบางส่วน / อยู่ระหว่างจัดทำ</option>
+            <option value="red">ไม่มีนโยบายความปลอดภัย</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="eval-card">
+        <div class="metric-box"><div class="metric-label">1. อายุการจดทะเบียน</div><div class="metric-value" id="val_age">- ปี</div><span class="status-pill st-green" id="st_age">รอข้อมูล</span></div>
+        <div class="metric-box"><div class="metric-label">2. ทุนจดทะเบียน</div><div class="metric-value" id="val_cap">- ล้านบาท</div><span class="status-pill st-green" id="st_cap">รอข้อมูล</span></div>
+        <div class="metric-box"><div class="metric-label">3. Current Ratio</div><div class="metric-value" id="val_cr">- เท่า</div><span class="status-pill st-green" id="st_cr">รอข้อมูล</span></div>
+        <div class="metric-box"><div class="metric-label">4. D/E Ratio</div><div class="metric-value" id="val_de">- เท่า</div><span class="status-pill st-green" id="st_de">รอข้อมูล</span></div>
+        <div class="metric-box"><div class="metric-label">5. เงินทุนหมุนเวียนสุทธิ</div><div class="metric-value" id="val_nwc">- บาท</div><span class="status-pill st-green" id="st_nwc">คำนวณอัตโนมัติ</span></div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">
+        <span>ส่วนที่ 3: ขอบเขตงานที่ให้บริการ (Scope of Work)</span>
+        <input type="text" id="searchInput" class="search-box" placeholder="🔍 ค้นหาขอบเขตงาน..." onkeyup="filterScopes()">
+      </div>
+      <div class="scope-grid" id="scopeGrid"></div>
+    </div>
+
+    <div class="section">      <div class="section-title">ส่วนที่ 4: แนบเอกสารประกอบการพิจารณา (ขนาดไฟล์ไม่เกิน 10MB ต่อไฟล์)</div>
+      <div class="upload-grid">
+        <div class="upload-box">
+          <label>1. หนังสือรับรองบริษัท &amp; ภ.พ.20 (PDF/JPG) *</label>
+          <input type="file" id="file_companyDoc" accept=".pdf,.jpg,.jpeg,.png" required>
+          <small>หนังสือรับรองอายุไม่เกิน 6 เดือน พร้อมวัตถุประสงค์บริษัท</small>
+        </div>
+        <div class="upload-box">
+          <label>2. งบการเงินย้อนหลัง (บอจ.5 / งบดุล-กำไรขาดทุน) *</label>
+          <input type="file" id="file_financialDoc" accept=".pdf,.xlsx,.xls,.zip" required>
+          <small>ไฟล์ PDF หรือ Excel งบการเงินฉบับล่าสุดที่ยื่น DBD</small>
+        </div>
+        <div class="upload-box">
+          <label>3. เอกสารนโยบาย PSM, BCP, QA/QC และใบ กว./จป.</label>
+          <input type="file" id="file_sheDoc" accept=".pdf,.zip,.jpg,.png">
+          <small>จำเป็นสำหรับคู่ค้าที่เลือกงานระดับความเสี่ยง RAM 3 – 5</small>
+        </div>
+      </div>
+    </div>
+
+    <div class="section" style="border-bottom:none;">
+      <div class="section-title">ส่วนที่ 5: สรุปผลการประเมินเบื้องต้นและเอกสารความปลอดภัย</div>
+      <div id="finalBanner" class="final-banner final-green">
+        <span id="finalDecisionText">🟢 สถานะเบื้องต้น: กรุณากรอกข้อมูลให้ครบถ้วน</span>
+        <span id="finalRamText">ระดับความเสี่ยง: ยังไม่ได้เลือกงาน</span>
+      </div>
+      <div style="background:#f8fafc; padding:15px; border-radius:8px; border:1px solid var(--border);">
+        <strong>รายการข้อสังเกตและเอกสารความปลอดภัย (จป./SHE) ที่ต้องตรวจสอบ:</strong>
+        <ul id="summaryNotes" style="margin:8px 0 0; padding-left:20px; line-height:1.6;">
+          <li>กรุณาเลือกขอบเขตงานเพื่อดูรายการเอกสารที่ต้องเตรียม</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer-actions">
+      <div id="statusMessage" style="font-weight:700;"></div>
+      <div style="display:flex; gap:10px;">
+        <button type="button" class="btn btn-light" style="border:1px solid var(--border);" onclick="if(confirm('ต้องการล้างข้อมูลที่กรอกทั้งหมดใช่หรือไม่?')){document.getElementById('vendorForm').reset();evaluateAll();}">ล้างข้อมูล</button>
+        <button type="submit" id="submitBtn" class="btn btn-primary">🚀 ส่งข้อมูลและอัปโหลดเอกสารลงทะเบียน</button>
+      </div>
+    </div>
+  </form>
+</div>
+
+<script>
+const p1 = "https://powerplatform.com";
+const p2 = "/powerautomate/automations/direct/cu/03/workflows/53c95e57661b45c79a42221a567ffda8/triggers/manual/paths/invoke";
+const p3 = "?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=d0vrhNb98TwGjZ-FyAQCMjiHtPmlkBvhuhM9MXgPTIM";
+
+const rules = {
+  agePass: 2.0, ageMin: 1.0,
+  capLow: 1.0, capMed: 3.0, capHigh: 5.0,
+  crPass: 1.25, crMin: 1.00,
+  dePass: 1.50, deMax: 2.50,
+  webhookUrl: p1 + p2 + p3
+};
+
+const scopeData = [
+  { column: "1. CONSULTING / ENGINEERING", groups: [{ name: "Consulting & Design", items: [
+    { label: "PMC / EPC / Process Engineering", ram: 1 },
+    { label: "Mech / Piping / Equipment Design", ram: 1 },
+    { label: "Instr / DCS / PLC / QMI Design", ram: 1 },
+    { label: "Elec / ELICS / Communication Design", ram: 1 },
+    { label: "Civil / Architectural / Structural Design", ram: 1 }
+  ]}]},
+  { column: "2. NEW CONSTRUCTION", groups: [
+    { name: "Mech & Instr", items: [
+      { label: "Piping / Tanks Fabrication", ram: 4 },
+      { label: "Pressure Vessel / Columns / Heat Exchangers", ram: 4 },
+      { label: "Rotating / Static Equipm. Install.", ram: 3 },
+      { label: "Field Instruments / PLC / DCS / QMI", ram: 3 },
+      { label: "Software Engineering / System Integrator", ram: 1 }
+    ]},
+    { name: "Elec & Civil", items: [
+      { label: "HV Installation / Plant LV Cabling", ram: 4 },
+      { label: "Buildings LV / CCTV / Air Conditioning", ram: 3 },
+      { label: "Steel Structure / Scaffolding / Earthwork", ram: 4 },
+      { label: "Insulation / Lining / Painting / Refractory", ram: 4 },
+      { label: "General Civil Work / Topographic Survey", ram: 3 }
+    ]}
+  ]},
+  { column: "3. REPAIRS / TECHNICAL SERVICES", groups: [{ name: "Technical Maintenance", items: [
+    { label: "Equipm. Cleaning / Sealing / Heat Treatment", ram: 4 },
+    { label: "Inspection X-Ray / NDT", ram: 4 },
+    { label: "Pressure Vessel / Turbine / Exchanger Repair", ram: 4 },
+    { label: "Pumps / Compressors / Mechanical Seal", ram: 3 },
+    { label: "Control Valve / Field Instr. / Calibration", ram: 3 },
+    { label: "HV Maintenance / Motor Rewinding", ram: 4 }
+  ]}]},
+  { column: "4. GENERAL / SERVICES", groups: [{ name: "Logistics & Support", items: [
+    { label: "Crane Rental / Heavy Lift (ยกของหนัก)", ram: 4 },
+    { label: "Catalyst Loading / Unloading / Cat Regen", ram: 4 },
+    { label: "Chemical / Hazardous Transportation", ram: 4 },
+    { label: "Marine Services", ram: 4 },
+    { label: "General Equipment Rental / Gardening / Catering", ram: 3 },
+    { label: "Office Cleaning / Guards / Admin Labour", ram: 1 },
+    { label: "Technical Labour", ram: 3 }
+  ]}]}
+];
+
+function renderScopes() {
+  const grid = document.getElementById('scopeGrid');
+  grid.innerHTML = '';
+  scopeData.forEach((col, cIdx) => {
+    let html = '<div class="scope-col"><div class="scope-col-header">' + col.column + '</div><div class="scope-col-body">';
+    col.groups.forEach((grp, gIdx) => {
+      html += '<div class="sub-cat">' + grp.name + '</div>';
+      grp.items.forEach((item, iIdx) => {
+        const bClass = item.ram === 4 ? 'st-red' : (item.ram === 3 ? 'st-yellow' : 'st-green');
+        const bText = item.ram === 4 ? 'RAM 4-5' : (item.ram === 3 ? 'RAM 3' : 'RAM 1-2');
+        const id = 'sc_' + cIdx + '_' + gIdx + '_' + iIdx;
+        html += '<div class="scope-item" data-label="' + item.label.toLowerCase() + '"><label for="' + id + '"><input type="checkbox" id="' + id + '" value="' + item.label + '" data-ram="' + item.ram + '" onchange="evaluateAll()"><span>' + item.label + '</span></label><span class="badge ' + bClass + '">' + bText + '</span></div>';
+      });
+    });
+    html += '</div></div>';
+    grid.innerHTML += html;
+  });
+}
+
+function filterScopes() {
+  const q = document.getElementById('searchInput').value.toLowerCase().trim();
+  document.querySelectorAll('.scope-item').forEach(el => {
+    el.style.display = el.getAttribute('data-label').includes(q) ? 'flex' : 'none';
+  });
+}
+
+function setPill(id, status, text) {
+  const el = document.getElementById(id);
+  el.className = 'status-pill ' + (status === 'green' ? 'st-green' : (status === 'yellow' ? 'st-yellow' : 'st-red'));
+  el.textContent = text;
+}
+
+function evaluateAll() {
+  let statuses = [], notes = [];
+  const checked = Array.from(document.querySelectorAll('#scopeGrid input[type="checkbox"]:checked'));
+  let maxRam = checked.length > 0 ? Math.max(...checked.map(c => parseInt(c.getAttribute('data-ram')))) : 1;
+  const ramLabel = checked.length === 0 ? 'ยังไม่ได้เลือกงาน' : (maxRam === 4 ? 'RAM 4-5 (ความเสี่ยงสูง)' : (maxRam === 3 ? 'RAM 3 (ความเสี่ยงปานกลาง)' : 'RAM 1-2 (ความเสี่ยงต่ำ)'));
+  document.getElementById('finalRamText').textContent = 'ระดับความเสี่ยงสูงสุด: ' + ramLabel;
+
+  const regDateVal = document.getElementById('regDate').value;
+  let ageYears = null;
+  if (regDateVal) {
+    ageYears = Math.max(0, (Date.now() - new Date(regDateVal).getTime()) / (1000 * 60 * 60 * 24 * 365.25));
+    document.getElementById('val_age').textContent = ageYears.toFixed(1) + ' ปี';
+    if (ageYears >= rules.agePass) { setPill('st_age', 'green', '🟢 ผ่านเกณฑ์ (≥ ' + rules.agePass + ' ปี)'); statuses.push('green'); }
+    else if (ageYears >= rules.ageMin) { setPill('st_age', 'yellow', '🟡 รอพิจารณาเพิ่มเติม'); statuses.push('yellow'); notes.push('อายุกิจการ ' + ageYears.toFixed(1) + ' ปี -> กรุณาแนบผลงานอ้างอิง'); }
+    else { setPill('st_age', 'red', '🔴 ต่ำกว่าเกณฑ์ขั้นต่ำ'); statuses.push('red'); notes.push('อายุกิจการน้อยกว่า ' + rules.ageMin + ' ปี'); }
+  }
+
+  const capVal = parseFloat(document.getElementById('capital').value);
+  if (!isNaN(capVal)) {
+    const capM = capVal / 1000000;
+    const reqCap = maxRam === 4 ? rules.capHigh : (maxRam === 3 ? rules.capMed : rules.capLow);
+    document.getElementById('val_cap').textContent = capM.toFixed(2) + ' ล้านบาท';
+    if (capM >= reqCap) { setPill('st_cap', 'green', '🟢 ผ่านเกณฑ์ (≥ ' + reqCap + ' ลบ.)'); statuses.push('green'); }
+    else if (capM >= reqCap * 0.5) { setPill('st_cap', 'yellow', '🟡 ต่ำกว่าเกณฑ์ ' + reqCap + ' ลบ.'); statuses.push('yellow'); notes.push('ทุนจดทะเบียนต่ำกว่าเกณฑ์งาน ' + ramLabel); }
+    else { setPill('st_cap', 'red', '🔴 ต่ำกว่าเกณฑ์ที่กำหนด'); statuses.push('red'); notes.push('ทุนจดทะเบียนต่ำกว่าเกณฑ์ขั้นต่ำ'); }
+  }
+
+  const ca = parseFloat(document.getElementById('currAssets').value);
+  const cl = parseFloat(document.getElementById('currLiab').value);
+  let cr = null;
+  if (!isNaN(ca) && !isNaN(cl) && cl > 0) {
+    cr = ca / cl;
+    document.getElementById('val_cr').textContent = cr.toFixed(2) + ' เท่า';
+    if (cr >= rules.crPass) { setPill('st_cr', 'green', '🟢 สภาพคล่องดี (≥ ' + rules.crPass + ')'); statuses.push('green'); }
+    else if (cr >= rules.crMin) { setPill('st_cr', 'yellow', '🟡 พอใช้'); statuses.push('yellow'); notes.push('Current Ratio = ' + cr.toFixed(2) + ' เท่า'); }
+    else { setPill('st_cr', 'red', '🔴 สภาพคล่องต่ำ'); statuses.push('red'); notes.push('Current Ratio ต่ำกว่า ' + rules.crMin + ' เท่า'); }
+    const nwc = ca - cl;
+    document.getElementById('val_nwc').textContent = nwc.toLocaleString('th-TH') + ' บาท';
+    setPill('st_nwc', nwc >= 0 ? 'green' : 'red', nwc >= 0 ? '🟢 เป็นบวก' : '🔴 ติดลบ');
+  }
+
+  const tl = parseFloat(document.getElementById('totalLiab').value);
+  const eq = parseFloat(document.getElementById('equity').value);
+  let de = null;
+  if (!isNaN(tl) && !isNaN(eq)) {
+
