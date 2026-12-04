@@ -464,4 +464,110 @@ function evaluateAll() {
   const eq = parseFloat(document.getElementById('equity').value);
   let de = null;
   if (!isNaN(tl) && !isNaN(eq)) {
+    if (eq <= 0) {
+      document.getElementById('val_de').textContent = 'ส่วนทุนติดลบ';
+      setPill('st_de', 'red', '🔴 ส่วนทุนติดลบ');
+      statuses.push('red');
+    } else {
+      de = tl / eq;
+      document.getElementById('val_de').textContent = de.toFixed(2) + ' เท่า';
+      if (de <= rules.dePass) {
+        setPill('st_de', 'green', '🟢 หนี้สินต่ำ (≤ ' + rules.dePass + ')');
+        statuses.push('green');
+      } else if (de <= rules.deMax) {
+        setPill('st_de', 'yellow', '🟡 หนี้ปานกลาง');
+        statuses.push('yellow');
+        notes.push('D/E Ratio = ' + de.toFixed(2) + ' เท่า');
+      } else {
+        setPill('st_de', 'red', '🔴 หนี้สินสูงเกินเกณฑ์');
+        statuses.push('red');
+      }
+    }
+  }
+
+  statuses.push(document.getElementById('profitHistory').value, document.getElementById('policyCompliance').value);
+
+  if (checked.length > 0) {
+    if (maxRam === 4) notes.push('[เอกสารความปลอดภัย RAM 4-5] ต้องเตรียมนโยบาย SHE/PSM, สถิติอุบัติเหตุ 3 ปี, ใบเซอร์ จป.วิชาชีพ/เทคนิค, ใบรับรอง 4 ผู้, ปจ.1/ปจ.2, JSA และ SDS/MSDS');
+    else if (maxRam === 3) notes.push('[เอกสารความปลอดภัย RAM 3] ต้องเตรียมรายชื่อ จป.หัวหน้างาน, จัดทำ JSA, PPE Checklist และประกันอุบัติเหตุกลุ่ม');
+    else notes.push('[เอกสารความปลอดภัย RAM 1-2] อบรม Safety Induction ก่อนเข้าพื้นที่และสวม Basic PPE');
+  }
+
+  const banner = document.getElementById('finalBanner');
+  const decText = document.getElementById('finalDecisionText');
+  let overall = statuses.includes('red') ? 'red' : (statuses.includes('yellow') ? 'yellow' : 'green');
+  banner.className = 'final-banner final-' + overall;
+  decText.textContent = overall === 'green' ? '🟢 ผลการประเมินเบื้องต้น: ผ่านเกณฑ์มาตรฐานทุกข้อ (Auto-Pass)' :
+                        overall === 'yellow' ? '🟡 ผลการประเมินเบื้องต้น: ผ่านแบบมีเงื่อนไข (Pending Manager Approval)' :
+                        '🔴 ผลการประเมินเบื้องต้น: ไม่ผ่านเกณฑ์มาตรฐานบางข้อ (Auto-Reject)';
+
+  document.getElementById('summaryNotes').innerHTML = notes.length > 0 ? notes.map(n => '<li>' + n + '</li>').join('') : '<li>ผ่านเกณฑ์คุณสมบัติเบื้องต้นครบถ้วน ไม่มีข้อสังเกตเพิ่มเติม</li>';
+  return { overall, maxRam, ramLabel, ageYears, cr, de, checked };
+}
+
+function fileToBase64(file) {
+  return new Promise((resolve, reject) => {
+    if (!file) return resolve(null);
+    if (file.size > 10 * 1024 * 1024) { reject(new Error('ไฟล์ ' + file.name + ' มีขนาดเกิน 10MB')); return; }
+    const reader = new FileReader();
+    reader.onload = () => resolve({ fileName: file.name, mimeType: file.type, base64Content: reader.result.split(',')[1] });
+    reader.onerror = error => reject(error);
+    reader.readAsDataURL(file);
+  });
+}
+
+async function handleFormSubmit(e) {
+  e.preventDefault();
+  const evalResult = evaluateAll();
+  if (evalResult.checked.length === 0) { alert('กรุณาเลือกขอบเขตงานอย่างน้อย 1 รายการในส่วนที่ 3'); return; }
+
+  const btn = document.getElementById('submitBtn');
+  const statusEl = document.getElementById('statusMessage');
+  btn.disabled = true;
+  statusEl.style.color = '#2563eb';
+  statusEl.textContent = '⏳ กำลังตรวจสอบไฟล์เอกสารและส่งข้อมูลลงทะเบียน กรุณารอสักครู่...';
+
+  try {
+    const f1 = await fileToBase64(document.getElementById('file_companyDoc').files[0]);
+    const f2 = await fileToBase64(document.getElementById('file_financialDoc').files[0]);
+    const f3 = await fileToBase64(document.getElementById('file_sheDoc').files[0]);
+    const statusTextMap = { green: 'ผ่านเกณฑ์มาตรฐาน (Auto-Pass)', yellow: 'ผ่านแบบมีเงื่อนไข (Pending Manager Approval)', red: 'ไม่ผ่านเกณฑ์ (Auto-Reject)' };
+
+    const payload = {
+      timestamp: new Date().toLocaleString('th-TH'),
+      companyName: document.getElementById('companyName').value.trim(),
+      taxId: document.getElementById('taxId').value.trim(),
+      regDate: document.getElementById('regDate').value,
+      companyAge: evalResult.ageYears ? Number(evalResult.ageYears.toFixed(1)) : 0,
+      capital: Number(document.getElementById('capital').value),
+      contactName: document.getElementById('contactName').value.trim(),
+      phone: document.getElementById('phone').value.trim(),
+      email: document.getElementById('email').value.trim(),
+      currentRatio: evalResult.cr ? Number(evalResult.cr.toFixed(2)) : 0,
+      deRatio: evalResult.de ? Number(evalResult.de.toFixed(2)) : 0,
+      profitStatus: document.getElementById('profitHistory').options[document.getElementById('profitHistory').selectedIndex].text,
+      policyStatus: document.getElementById('policyCompliance').options[document.getElementById('policyCompliance').selectedIndex].text,
+      ramLevel: evalResult.ramLabel,
+      selectedScopes: evalResult.checked.map(c => c.value).join('; '),
+      preQualResult: statusTextMap[evalResult.overall],
+      attachments: [f1, f2, f3].filter(x => x !== null)
+    };
+
+    const res = await fetch(rules.webhookUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    if (res.ok) {
+      statusEl.style.color = '#16a34a';
+      statusEl.textContent = '✅ ส่งข้อมูลลงทะเบียนและอัปโหลดเอกสารเข้าระบบเรียบร้อยแล้ว! ขอบคุณครับ';
+      alert('ส่งข้อมูลลงทะเบียนและอัปโหลดเอกสารเรียบร้อยแล้ว!');
+    } else { throw new Error('Server returned ' + res.status); }
+  } catch (err) {
+    statusEl.style.color = '#dc2626';
+    statusEl.textContent = '❌ เกิดข้อผิดพลาด: ' + err.message;
+    alert('ไม่สามารถส่งข้อมูลได้: ' + err.message);
+  } finally { btn.disabled = false; }
+}
+
+renderScopes();
+</script>
+</body>
+</html>
 
