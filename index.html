@@ -329,3 +329,66 @@ function fileToBase64(file) {
     if (!file) return resolve(null);
     if (file.size > 10 * 1024 * 1024) { reject(new Error('ไฟล์ ' + file.name + ' มีขนาดเกิน 10MB')); return; }
     const reader = new FileReader();
+    reader.onload = function() {
+      var parts = reader.result.split(',');
+      resolve({ fileName: file.name, mimeType: file.type, base64Content: parts.pop() });
+    };
+    reader.onerror = function(error) { reject(error); };
+    reader.readAsDataURL(file);
+  });
+}
+
+async function handleFormSubmit(e) {
+  e.preventDefault();
+  const evalResult = evaluateAll();
+  if (evalResult.checked.length === 0) { alert('กรุณาเลือกขอบเขตงานอย่างน้อย 1 รายการในส่วนที่ 3'); return; }
+
+  const btn = document.getElementById('submitBtn');
+  const statusEl = document.getElementById('statusMessage');
+  btn.disabled = true;
+  statusEl.style.color = '#2563eb';
+  statusEl.textContent = '⏳ กำลังตรวจสอบไฟล์เอกสารและส่งข้อมูลลงทะเบียน กรุณารอสักครู่...';
+
+  try {
+    const f1 = await fileToBase64(document.getElementById('file_companyDoc').files.item(0));
+    const f2 = await fileToBase64(document.getElementById('file_financialDoc').files.item(0));
+    const f3 = await fileToBase64(document.getElementById('file_sheDoc').files.item(0));
+    const statusTextMap = { green: 'ผ่านเกณฑ์มาตรฐาน (Auto-Pass)', yellow: 'ผ่านแบบมีเงื่อนไข (Pending Manager Approval)', red: 'ไม่ผ่านเกณฑ์ (Auto-Reject)' };
+
+    const payload = {
+      timestamp: new Date().toLocaleString('th-TH'),
+      companyName: document.getElementById('companyName').value.trim(),
+      taxId: document.getElementById('taxId').value.trim(),
+      regDate: document.getElementById('regDate').value,
+      companyAge: evalResult.ageYears ? Number(evalResult.ageYears.toFixed(1)) : 0,
+      capital: Number(document.getElementById('capital').value),
+      contactName: document.getElementById('contactName').value.trim(),
+      phone: document.getElementById('phone').value.trim(),
+      email: document.getElementById('email').value.trim(),
+      currentRatio: evalResult.cr ? Number(evalResult.cr.toFixed(2)) : 0,
+      deRatio: evalResult.de ? Number(evalResult.de.toFixed(2)) : 0,
+      profitStatus: document.getElementById('profitHistory').options.item(document.getElementById('profitHistory').selectedIndex).text,
+      policyStatus: document.getElementById('policyCompliance').options.item(document.getElementById('policyCompliance').selectedIndex).text,
+      ramLevel: evalResult.ramLabel,
+      selectedScopes: evalResult.checked.map(c => c.value).join('; '),
+      preQualResult: statusTextMap[evalResult.overall],
+      attachments: [f1, f2, f3].filter(x => x !== null)
+    };
+
+    const res = await fetch(rules.webhookUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    if (res.ok) {
+      statusEl.style.color = '#16a34a';
+      statusEl.textContent = '✅ ส่งข้อมูลลงทะเบียนและอัปโหลดเอกสารเข้าระบบเรียบร้อยแล้ว! ขอบคุณครับ';
+      alert('ส่งข้อมูลลงทะเบียนและอัปโหลดเอกสารเรียบร้อยแล้ว!');
+    } else { throw new Error('Server returned ' + res.status); }
+  } catch (err) {
+    statusEl.style.color = '#dc2626';
+    statusEl.textContent = '❌ เกิดข้อผิดพลาด: ' + err.message;
+    alert('ไม่สามารถส่งข้อมูลได้: ' + err.message);
+  } finally { btn.disabled = false; }
+}
+
+renderScopes();
+</script>
+</body>
+</html>
